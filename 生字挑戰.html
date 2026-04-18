@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>動動手學英文：魔法森林的單字挑戰</title>
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.15);
+            --glass-border: rgba(255, 255, 255, 0.4);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            /* 魔法黃昏漸層背景 */
+            background: linear-gradient(180deg, #1A1A3A 0%, #3B2A56 35%, #7A5373 70%, #F2A68D 100%);
+            font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', 'Nunito', sans-serif;
+            touch-action: none;
+            color: #FFF;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 背景星空 */
+        .stars {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #eee, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 40px 70px, #fff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 50px 160px, #ddd, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 90px 40px, #fff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 130px 80px, #fff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 160px 120px, #ddd, rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 200px 200px;
+            opacity: 0.6;
+            z-index: 0;
+            animation: twinkle 5s infinite alternate;
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.4; }
+            100% { opacity: 0.8; transform: translateY(-5px); }
+        }
+
+        /* 遊戲主要畫布 */
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 2;
+            position: relative;
+        }
+
+        #camera-video {
+            display: none;
+        }
+
+        /* UI 疊層 (玻璃擬物化設計) */
+        #ui-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(26, 26, 58, 0.6);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 10;
+            transition: opacity 0.5s;
+        }
+
+        .title-container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            border-radius: 30px;
+            padding: 40px 60px;
+            text-align: center;
+            max-width: 80%;
+        }
+
+        .title {
+            font-size: 4.5rem;
+            color: #FFF;
+            text-shadow: 0 0 10px rgba(255,255,255,0.8), 0 0 20px #FFD700, 0 0 30px #FF8C00;
+            margin-top: 0;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            font-size: 1.8rem;
+            color: #E0E0FF;
+            margin-bottom: 40px;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+        }
+
+        #start-btn {
+            font-size: 2.5rem;
+            padding: 15px 60px;
+            background: linear-gradient(135deg, #FF6B6B, #FF8E53);
+            color: white;
+            border: 3px solid rgba(255,255,255,0.6);
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(255, 107, 107, 0.5), inset 0 5px 10px rgba(255,255,255,0.3);
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        #start-btn:hover {
+            transform: scale(1.05) translateY(-5px);
+            box-shadow: 0 15px 30px rgba(255, 107, 107, 0.6), inset 0 5px 10px rgba(255,255,255,0.4);
+        }
+
+        #start-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 遊戲進行中的 UI */
+        #hud {
+            position: absolute;
+            top: 25px;
+            left: 25px;
+            z-index: 5;
+            display: none;
+            pointer-events: none;
+        }
+
+        .score-box {
+            font-size: 2.2rem;
+            color: #FFF;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 12px 30px;
+            border-radius: 30px;
+            border: 2px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+            font-weight: bold;
+        }
+
+        #score-display {
+            color: #FFE66D;
+            font-size: 2.8rem;
+        }
+
+        .cheer-text {
+            position: absolute;
+            font-size: 3.5rem;
+            color: #FFF;
+            font-weight: bold;
+            text-shadow: 0 0 15px #FFD700, 0 0 30px #FF8C00, 0 5px 5px rgba(0,0,0,0.5);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 6;
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.4s ease-in;
+        }
+
+        /* 裝飾與螢火蟲 */
+        #decorations {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 4;
+            overflow: hidden;
+        }
+
+        .firefly {
+            position: absolute;
+            width: 8px; height: 8px;
+            background: #FFE66D;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #FFE66D, 0 0 20px #FF9F1C, 0 0 30px #FF9F1C;
+            opacity: 0;
+            animation: firefly-float 6s infinite alternate ease-in-out;
+        }
+
+        @keyframes firefly-float {
+            0% { transform: translate(0, 0) scale(0.8); opacity: 0.2; }
+            50% { opacity: 0.9; }
+            100% { transform: translate(50px, -50px) scale(1.2); opacity: 0.3; }
+        }
+
+        @keyframes walk-cat {
+            0% { transform: translateX(-10vw) scaleX(1) translateY(0); }
+            10% { transform: translateX(10vw) scaleX(1) translateY(-10px); }
+            20% { transform: translateX(30vw) scaleX(1) translateY(0); }
+            45% { transform: translateX(85vw) scaleX(1) translateY(-10px); }
+            50% { transform: translateX(85vw) scaleX(-1) translateY(0); }
+            95% { transform: translateX(-10vw) scaleX(-1) translateY(-10px); }
+            100% { transform: translateX(-10vw) scaleX(1) translateY(0); }
+        }
+        #cat-mascot {
+            position: absolute;
+            bottom: 20px;
+            font-size: 6rem;
+            animation: walk-cat 25s linear infinite;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.4));
+        }
+
+        @keyframes swim-nemo {
+            0% { transform: translate(-15vw, 25vh) scaleX(1) rotate(-5deg); }
+            48% { transform: translate(115vw, 45vh) scaleX(1) rotate(5deg); }
+            50% { transform: translate(115vw, 45vh) scaleX(-1) rotate(-5deg); }
+            98% { transform: translate(-15vw, 30vh) scaleX(-1) rotate(5deg); }
+            100% { transform: translate(-15vw, 25vh) scaleX(1) rotate(-5deg); }
+        }
+        #nemo-mascot {
+            position: absolute;
+            top: 10%;
+            width: 160px;
+            animation: swim-nemo 30s ease-in-out infinite;
+            opacity: 0.85;
+            z-index: 4;
+            filter: drop-shadow(0 15px 15px rgba(0,0,0,0.3));
+        }
+
+        /* 魔法單字提示區 */
+        #target-word-ui {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 2px solid var(--glass-border);
+            border-radius: 40px;
+            padding: 15px 40px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #E0E0FF;
+            z-index: 6;
+            display: none;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4), inset 0 0 20px rgba(255,255,255,0.1);
+            pointer-events: auto;
+            text-align: center;
+            width: 85%;
+            max-width: 650px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .target-word-text {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.2;
+        }
+
+        #current-word {
+            color: #FFF;
+            font-size: 3.5rem;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px #4ECDC4, 0 0 20px #4ECDC4, 0 0 40px #4ECDC4;
+            letter-spacing: 3px;
+        }
+
+        /* 玻璃風格按鈕 */
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: white;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 12px 20px rgba(0,0,0,0.3), 0 0 15px rgba(255,255,255,0.4);
+        }
+        .icon-btn:active {
+            transform: translateY(2px) scale(0.95);
+        }
+        
+        /* 控制面板 */
+        #controls-panel {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            z-index: 6;
+            display: none;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid var(--glass-border);
+            padding: 20px;
+            border-radius: 25px;
+            box-shadow: var(--glass-shadow);
+            text-align: right;
+            pointer-events: auto;
+        }
+        .control-row {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #FFF;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+        }
+        .control-row:last-child {
+            margin-bottom: 0;
+        }
+        #pause-btn {
+            background: rgba(255, 159, 28, 0.4);
+            border-radius: 30px;
+            width: auto;
+            padding: 0 25px;
+            border-color: rgba(255, 159, 28, 0.8);
+        }
+        #pause-btn:hover {
+            background: rgba(255, 159, 28, 0.6);
+        }
+        
+        input[type=range] {
+            width: 120px;
+            accent-color: #A06CD5;
+        }
+        
+        /* 訊息框 */
+        #message-box {
+            display: none;
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 30px 40px;
+            border-radius: 25px;
+            border: 2px solid var(--glass-border);
+            z-index: 20;
+            text-align: center;
+            font-size: 1.5rem;
+            color: white;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            font-weight: bold;
+        }
+        #message-box button {
+            margin-top: 20px;
+            padding: 12px 30px;
+            font-size: 1.3rem;
+            background: linear-gradient(135deg, #A06CD5, #6A4C93);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.5);
+            border-radius: 20px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+        }
+        #message-box button:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="stars"></div>
+    <video id="camera-video" autoplay playsinline></video>
+    <canvas id="game-canvas"></canvas>
+    
+    <!-- 裝飾動畫元素 -->
+    <div id="decorations">
+        <div id="cat-mascot">😺</div>
+        <div id="nemo-mascot">
+            <!-- 客製化的 SVG Nemo -->
+            <svg viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: auto;">
+                <path d="M 50,65 C 20,20 5,20 5,20 C 10,65 10,65 5,110 C 5,110 20,110 50,65 Z" fill="#FF4500" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M 40,65 L 15,40 M 35,65 L 10,65 M 40,65 L 15,90" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/>
+                <path d="M 70,35 C 80,-5 110,-5 120,30 Z" fill="#FF4500" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M 125,35 C 135,10 155,10 160,40 Z" fill="#FF4500" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M 80,95 C 90,130 110,130 120,100 Z" fill="#FF4500" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M 45,65 C 45,20 120,15 170,40 C 195,55 195,80 170,95 C 120,120 45,110 45,65 Z" fill="#FF4500" stroke="#000" stroke-width="4"/>
+                <path d="M 55,40 C 65,55 65,75 55,90 C 75,80 75,50 55,40 Z" fill="#FFF" stroke="#000" stroke-width="4"/>
+                <path d="M 105,20 C 95,50 95,80 105,110 C 125,95 125,40 105,20 Z" fill="#FFF" stroke="#000" stroke-width="4"/>
+                <path d="M 155,30 C 145,50 145,75 155,95 C 165,75 165,45 155,30 Z" fill="#FFF" stroke="#000" stroke-width="4"/>
+                <path d="M 115,70 C 100,60 90,80 110,90 C 125,100 135,80 115,70 Z" fill="#FF4500" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M 115,70 L 105,80" fill="none" stroke="#000" stroke-width="2"/>
+                <ellipse cx="165" cy="50" rx="12" ry="15" fill="#FFF" stroke="#000" stroke-width="3"/>
+                <ellipse cx="170" cy="50" rx="5" ry="6" fill="#8B4513"/>
+                <ellipse cx="170" cy="50" rx="3" ry="4" fill="#000"/>
+                <circle cx="172" cy="48" r="1.5" fill="#FFF"/>
+                <path d="M 160,80 C 170,90 185,85 190,75" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="150" cy="80" r="1" fill="#8B4513"/>
+                <circle cx="155" cy="83" r="1" fill="#8B4513"/>
+                <circle cx="148" cy="85" r="1" fill="#8B4513"/>
+            </svg>
+        </div>
+        <!-- 螢火蟲會在 JS 中動態生成 -->
+    </div>
+
+    <!-- 遊戲進行中的介面 -->
+    <div id="hud">
+        <div class="score-box">⭐ 魔法星星: <span id="score-display">0</span></div>
+    </div>
+
+    <!-- 控制面板 -->
+    <div id="controls-panel">
+        <div class="control-row">
+            <button id="pause-btn" class="icon-btn">⏸️ 暫停</button>
+        </div>
+        <div class="control-row">
+            🫧 泡泡數量: <span id="balloon-count-label">4</span>
+            <input type="range" id="balloon-slider" min="2" max="7" step="1" value="4">
+        </div>
+    </div>
+
+    <!-- 目標單字提示區 -->
+    <div id="target-word-ui" style="display: none;">
+        <div class="target-word-text">
+            <span style="font-size: 1.2rem; margin-bottom: 5px; color: #FFE66D;">✨ 聆聽魔法發音 ✨</span>
+            <span id="current-word">APPLE</span>
+        </div>
+        <div style="display: flex; gap: 15px;">
+            <button id="repeat-audio-btn" class="icon-btn" title="聽發音">🔊</button>
+            <button id="toggle-word-btn" class="icon-btn" title="隱藏/顯示單字">👁️</button>
+        </div>
+    </div>
+
+    <!-- 鼓勵文字彈出用 -->
+    <div id="cheer-container"></div>
+
+    <!-- 開始畫面介面 -->
+    <div id="ui-layer">
+        <div class="title-container">
+            <h1 class="title">魔法森林<br>單字挑戰</h1>
+            <p class="subtitle">揮動雙手，收集帶有正確單字的魔法水晶泡泡！</p>
+            <button id="start-btn">✨ 開始探險 ✨</button>
+            <div id="loading-msg" style="display: none; margin-top: 20px; font-size: 1.2rem;">正在喚醒魔法之眼... (請允許攝影機權限)</div>
+        </div>
+    </div>
+    
+    <!-- 訊息框 -->
+    <div id="message-box">
+        <p id="message-text"></p>
+        <button onclick="document.getElementById('message-box').style.display='none'">我知道了！</button>
+    </div>
+</div>
+
+<script>
+    // --- 動態生成螢火蟲 ---
+    const decorations = document.getElementById('decorations');
+    for(let i=0; i<15; i++) {
+        let f = document.createElement('div');
+        f.className = 'firefly';
+        f.style.left = Math.random() * 100 + 'vw';
+        f.style.top = Math.random() * 100 + 'vh';
+        f.style.animationDelay = (Math.random() * 5) + 's';
+        f.style.animationDuration = (Math.random() * 3 + 4) + 's';
+        decorations.appendChild(f);
+    }
+
+    // --- 聲音引擎 ---
+    const AudioEngine = {
+        ctx: null,
+        init: function() {
+            window.AudioContext = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new window.AudioContext();
+        },
+        playPop: function(colorIndex) {
+            if (!this.ctx) return;
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+
+            const osc = this.ctx.createOscillator();
+            const gainNode = this.ctx.createGain();
+            
+            osc.connect(gainNode);
+            gainNode.connect(this.ctx.destination);
+
+            // 魔法般清脆的聲音
+            const baseFreq = 600 + (colorIndex * 150);
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(baseFreq, this.ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(800, this.ctx.currentTime + 0.1);
+
+            gainNode.gain.setValueAtTime(0.4, this.ctx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.1);
+        },
+        playCheer: function() {
+            if (!this.ctx) return;
+            // 像獲得寶物的仙女音效
+            const osc = this.ctx.createOscillator();
+            const gainNode = this.ctx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(this.ctx.destination);
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+            osc.frequency.setValueAtTime(1200, this.ctx.currentTime + 0.1);
+            osc.frequency.setValueAtTime(1600, this.ctx.currentTime + 0.2);
+
+            gainNode.gain.setValueAtTime(0.3, this.ctx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.4);
+
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.4);
+        },
+        playWrong: function() {
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gainNode = this.ctx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(this.ctx.destination);
+            
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(200, this.ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, this.ctx.currentTime + 0.2);
+
+            gainNode.gain.setValueAtTime(0.2, this.ctx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.2);
+        }
+    };
+
+    // --- 文字轉語音 (TTS) 引擎 ---
+    const TTS = {
+        synth: window.speechSynthesis,
+        voices: [],
+        init: function() {
+            const loadVoices = () => { this.voices = this.synth.getVoices(); };
+            loadVoices();
+            if (speechSynthesis.onvoiceschanged !== undefined) {
+                speechSynthesis.onvoiceschanged = loadVoices;
+            }
+        },
+        speak: function(text) {
+            if (this.synth.speaking) this.synth.cancel();
+            const utterThis = new SpeechSynthesisUtterance(text);
+            utterThis.lang = 'en-US';
+            utterThis.rate = 0.85; 
+            utterThis.pitch = 1.2; 
+            
+            const femaleVoice = this.voices.find(v => 
+                v.lang.includes('en') && (v.name.includes('Female') || v.name.includes('Zira') || v.name.includes('Samantha') || v.name.includes('Google US English'))
+            ) || this.voices.find(v => v.lang.includes('en'));
+            
+            if (femaleVoice) utterThis.voice = femaleVoice;
+            this.synth.speak(utterThis);
+        }
+    };
+
+    // --- 遊戲全域變數 ---
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const video = document.getElementById('camera-video');
+    const uiLayer = document.getElementById('ui-layer');
+    const startBtn = document.getElementById('start-btn');
+    const loadingMsg = document.getElementById('loading-msg');
+    const hud = document.getElementById('hud');
+    const scoreDisplay = document.getElementById('score-display');
+    const cheerContainer = document.getElementById('cheer-container');
+    const targetWordUi = document.getElementById('target-word-ui');
+    const currentWordSpan = document.getElementById('current-word');
+    const repeatAudioBtn = document.getElementById('repeat-audio-btn');
+    const toggleWordBtn = document.getElementById('toggle-word-btn');
+    const catMascot = document.getElementById('cat-mascot');
+    const controlsPanel = document.getElementById('controls-panel');
+    const pauseBtn = document.getElementById('pause-btn');
+    const balloonSlider = document.getElementById('balloon-slider');
+    const balloonCountLabel = document.getElementById('balloon-count-label');
+
+    let gameRunning = false;
+    let isPaused = false;
+    let isWordHidden = false;
+    let maxBalloons = 4;
+    let score = 0;
+    let balls = [];
+    let particles = [];
+    let targetWord = "";
+    let cameraEnabled = false; 
+    
+    const wordList = [
+        "ANIMAL", "RAINBOW", "DOLPHIN", "ROCKET", "BOTTLE", 
+        "GARDEN", "DRAGON", "SMILE", "MOON", "TABLE", 
+        "SHEEP", "TRAIN", "DREAM", "FLOWER", "BALLOON", 
+        "SPOON", "WATER", "SPIDER", "PURPLE", "GREEN", 
+        "LION", "OUTSIDE", "TEACHER", "RED", "BLUE"
+    ];
+    
+    const diffCanvas = document.createElement('canvas');
+    const diffCtx = diffCanvas.getContext('2d', { willReadFrequently: true });
+    const diffWidth = 64;  
+    const diffHeight = 48;
+    diffCanvas.width = diffWidth;
+    diffCanvas.height = diffHeight;
+    let prevFrameData = null;
+    let motionMap = new Uint8Array(diffWidth * diffHeight);
+
+    // 魔法水晶泡泡顏色設定 (符合黃昏魔法風格)
+    const colors = [
+        { primary: '#FF6B6B', glow: '#FF8E53' }, // 珊瑚紅
+        { primary: '#4ECDC4', glow: '#55EFC4' }, // 薄荷綠
+        { primary: '#FFE66D', glow: '#FFD32A' }, // 星星黃
+        { primary: '#A06CD5', glow: '#D885FF' }, // 魔法紫
+        { primary: '#FF9F1C', glow: '#FFC312' }, // 溫暖橘
+        { primary: '#8AFFC1', glow: '#00D2D3' }  // 精靈綠
+    ];
+    const cheerWords = ["🌟 完美！", "✨ 好棒！", "🔮 魔法命中！", "🪄 太厲害了！", "⭐ 超讚！"];
+
+    function showMessage(msg) {
+        document.getElementById('message-text').innerText = msg;
+        document.getElementById('message-box').style.display = 'block';
+    }
+
+    // 輔助函數：顏色變暗/變亮
+    function adjustColor(color, amount) {
+        return '#' + color.replace(/^#/, '').replace(/../g, color => ('0'+Math.min(255, Math.max(0, parseInt(color, 16) + amount)).toString(16)).substr(-2));
+    }
+
+    // --- 類別定義 ---
+    class Ball {
+        constructor(text, isTarget) {
+            this.text = text || "A";
+            this.isTarget = isTarget;
+            
+            ctx.font = 'bold 30px "Nunito", "Comic Sans MS", Arial';
+            const textWidth = ctx.measureText(this.text).width;
+            this.radius = Math.max(55, (textWidth / 2) + 25); 
+            
+            this.x = Math.random() * (canvas.width - this.radius * 2) + this.radius;
+            this.y = -this.radius;
+            this.speed = Math.random() * 1.5 + 1.2; 
+            this.wobble = Math.random() * Math.PI * 2; 
+            
+            this.colorInfo = colors[Math.floor(Math.random() * colors.length)];
+            this.colorIndex = Math.floor(Math.random() * colors.length);
+            this.isCaught = false;
+            this.pulse = 0; // 發光脈衝動畫
+        }
+
+        update() {
+            this.y += this.speed;
+            this.wobble += 0.04;
+            this.x += Math.sin(this.wobble) * 2; 
+            this.pulse += 0.1;
+        }
+
+        draw(ctx) {
+            const glowRadius = this.radius + 10 + Math.sin(this.pulse) * 5;
+            
+            // 外圍魔法光暈
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, glowRadius, 0, Math.PI * 2);
+            ctx.fillStyle = this.colorInfo.glow + '40'; // 透明度發光
+            ctx.fill();
+
+            // 水晶球本體漸層
+            const gradient = ctx.createRadialGradient(
+                this.x - this.radius * 0.3, this.y - this.radius * 0.3, this.radius * 0.1, 
+                this.x, this.y, this.radius
+            );
+            gradient.addColorStop(0, '#FFFFFF');
+            gradient.addColorStop(0.4, this.colorInfo.primary);
+            gradient.addColorStop(1, adjustColor(this.colorInfo.primary, -50));
+
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            // 玻璃反光質感 (左上角亮斑)
+            ctx.beginPath();
+            ctx.ellipse(this.x - this.radius * 0.35, this.y - this.radius * 0.35, this.radius * 0.4, this.radius * 0.2, Math.PI / 4, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+            ctx.fill();
+            
+            // 邊框
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+            ctx.stroke();
+
+            // 畫文字
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = 'bold 28px "Nunito", "Comic Sans MS", Arial';
+            ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetX = 2;
+            ctx.shadowOffsetY = 2;
+            ctx.fillText(this.text, this.x, this.y);
+            ctx.shadowColor = "transparent";
+        }
+    }
+
+    class Particle {
+        constructor(x, y, colorInfo) {
+            this.x = x;
+            this.y = y;
+            this.color = colorInfo.glow;
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Math.random() * 10 + 3;
+            this.vx = Math.cos(angle) * speed;
+            this.vy = Math.sin(angle) * speed;
+            this.radius = Math.random() * 8 + 3; // 變成閃爍星塵
+            this.life = 1.0;
+            this.decay = Math.random() * 0.04 + 0.02;
+        }
+
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+            this.vy += 0.15; // 輕微重力
+            this.life -= this.decay;
+        }
+
+        draw(ctx) {
+            ctx.globalAlpha = Math.max(0, this.life);
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#FFF'; // 星塵核心是白色的
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = this.color;
+            ctx.fill();
+            ctx.globalAlpha = 1.0;
+            ctx.shadowBlur = 0;
+        }
+    }
+
+    // --- 遊戲核心邏輯 ---
+
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function showCheer(x, y) {
+        const text = document.createElement('div');
+        text.className = 'cheer-text';
+        text.innerText = cheerWords[Math.floor(Math.random() * cheerWords.length)];
+        
+        const safeX = Math.max(50, Math.min(canvas.width - 200, x));
+        const safeY = Math.max(50, Math.min(canvas.height - 100, y));
+        
+        text.style.left = safeX + 'px';
+        text.style.top = safeY + 'px';
+        
+        cheerContainer.appendChild(text);
+
+        requestAnimationFrame(() => {
+            text.style.opacity = '1';
+            text.style.transform = 'translateY(-60px) scale(1.3) rotate(' + (Math.random()*10-5) + 'deg)';
+            
+            setTimeout(() => {
+                text.style.opacity = '0';
+                text.style.transform = 'translateY(-80px) scale(0.8)';
+                setTimeout(() => text.remove(), 600);
+            }, 1000);
+        });
+    }
+
+    function updateWordDisplay() {
+        if (isWordHidden) {
+            currentWordSpan.innerText = "???";
+            currentWordSpan.style.textShadow = "0 0 10px #FF9F1C, 0 0 20px #FF9F1C";
+        } else {
+            currentWordSpan.innerText = targetWord;
+            currentWordSpan.style.textShadow = "0 0 10px #4ECDC4, 0 0 20px #4ECDC4, 0 0 40px #4ECDC4";
+        }
+    }
+
+    function pickNewTargetWord() {
+        targetWord = wordList[Math.floor(Math.random() * wordList.length)];
+        updateWordDisplay();
+        
+        // 字體彈跳特效
+        currentWordSpan.style.transform = 'scale(1.3)';
+        currentWordSpan.style.transition = 'transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+        setTimeout(() => { currentWordSpan.style.transform = 'scale(1)'; }, 300);
+
+        setTimeout(() => { TTS.speak(targetWord); }, 600); 
+    }
+
+    async function initCamera() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { facingMode: "user", width: 640, height: 480 } 
+            });
+            video.srcObject = stream;
+            
+            return new Promise((resolve) => {
+                video.onloadedmetadata = () => {
+                    video.play();
+                    resolve(true); 
+                };
+            });
+        } catch (err) {
+            console.warn("無法存取攝影機:", err);
+            showMessage("魔法之眼 (攝影機) 無法開啟，但你還是可以使用「滑鼠」或「觸控」點擊水晶泡泡來玩喔！");
+            return false; 
+        }
+    }
+
+    function processMotion() {
+        if (!cameraEnabled || isPaused) return; 
+
+        diffCtx.drawImage(video, 0, 0, diffWidth, diffHeight);
+        const currentFrame = diffCtx.getImageData(0, 0, diffWidth, diffHeight);
+        const currentData = currentFrame.data;
+
+        if (prevFrameData) {
+            for (let i = 0; i < currentData.length; i += 4) {
+                const rDiff = Math.abs(currentData[i] - prevFrameData[i]);
+                const gDiff = Math.abs(currentData[i+1] - prevFrameData[i+1]);
+                const bDiff = Math.abs(currentData[i+2] - prevFrameData[i+2]);
+                
+                const threshold = 40; 
+                const isMoving = (rDiff + gDiff + bDiff) / 3 > threshold;
+                
+                motionMap[i / 4] = isMoving ? 1 : 0;
+            }
+        } else {
+            prevFrameData = new Uint8ClampedArray(currentData.length);
+        }
+
+        prevFrameData.set(currentData);
+    }
+
+    function processCatch(ball, index) {
+        ball.isCaught = true;
+        
+        if (ball.isTarget) {
+            AudioEngine.playPop(ball.colorIndex);
+            score += 10;
+            scoreDisplay.innerText = score;
+
+            // 分數彈跳
+            scoreDisplay.style.transform = 'scale(1.5)';
+            scoreDisplay.style.display = 'inline-block';
+            scoreDisplay.style.transition = 'transform 0.2s';
+            setTimeout(()=> scoreDisplay.style.transform = 'scale(1)', 200);
+
+            catMascot.innerText = '😻';
+            catMascot.style.transform = 'scale(1.3) translateY(-20px)';
+            setTimeout(() => {
+                catMascot.innerText = '😺';
+                catMascot.style.transform = 'none';
+            }, 1500);
+
+            if (score > 0 && score % 50 === 0) {
+                AudioEngine.playCheer();
+                showCheer(ball.x, ball.y);
+            }
+
+            for(let p=0; p<25; p++) {
+                particles.push(new Particle(ball.x, ball.y, ball.colorInfo));
+            }
+            
+            pickNewTargetWord(); 
+
+        } else {
+            AudioEngine.playWrong();
+            
+            catMascot.innerText = '🙀';
+            catMascot.style.transform = 'scale(1.1) translateY(-10px)';
+            setTimeout(() => { catMascot.innerText = '😺'; catMascot.style.transform = 'none'; }, 1000);
+            
+            for(let p=0; p<8; p++) {
+                particles.push(new Particle(ball.x, ball.y, {glow: '#999999'}));
+            }
+        }
+
+        balls.splice(index, 1);
+    }
+
+    function checkCollisions() {
+        const searchRadius = 3; 
+
+        for (let i = balls.length - 1; i >= 0; i--) {
+            const ball = balls[i];
+            
+            const mappedX = canvas.width - ball.x; 
+            const dx = Math.floor((mappedX / canvas.width) * diffWidth);
+            const dy = Math.floor((ball.y / canvas.height) * diffHeight);
+
+            let activePixels = 0;
+            for (let ox = -searchRadius; ox <= searchRadius; ox++) {
+                for (let oy = -searchRadius; oy <= searchRadius; oy++) {
+                    const cx = dx + ox;
+                    const cy = dy + oy;
+                    
+                    if (cx >= 0 && cx < diffWidth && cy >= 0 && cy < diffHeight) {
+                        const index = cy * diffWidth + cx;
+                        if (motionMap[index] === 1) {
+                            activePixels++;
+                        }
+                    }
+                }
+            }
+
+            if (activePixels > 2) {
+                processCatch(ball, i);
+            }
+        }
+    }
+
+    function gameLoop() {
+        if (!gameRunning) return;
+        requestAnimationFrame(gameLoop); 
+
+        processMotion();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (cameraEnabled) {
+            ctx.save();
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+            const vRatio = video.videoWidth / video.videoHeight;
+            const cRatio = canvas.width / canvas.height;
+            let drawWidth, drawHeight, drawX, drawY;
+
+            if (cRatio > vRatio) {
+                drawWidth = canvas.width;
+                drawHeight = canvas.width / vRatio;
+                drawX = 0;
+                drawY = (canvas.height - drawHeight) / 2;
+            } else {
+                drawHeight = canvas.height;
+                drawWidth = canvas.height * vRatio;
+                drawX = (canvas.width - drawWidth) / 2;
+                drawY = 0;
+            }
+            ctx.drawImage(video, drawX, drawY, drawWidth, drawHeight);
+            ctx.restore();
+            
+            // 加上紫色魔法黃昏濾鏡，讓攝影機畫面融入背景
+            ctx.fillStyle = 'rgba(59, 42, 86, 0.45)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        if (isPaused) {
+            for (let i = balls.length - 1; i >= 0; i--) balls[i].draw(ctx);
+            for (let i = particles.length - 1; i >= 0; i--) particles[i].draw(ctx);
+            
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'white';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = 'bold 60px "Nunito", "Comic Sans MS", Arial';
+            ctx.shadowColor = "#A06CD5";
+            ctx.shadowBlur = 20;
+            ctx.fillText("⏸️ 魔法暫停中", canvas.width / 2, canvas.height / 2);
+            ctx.shadowBlur = 0;
+            return; 
+        }
+
+        if (balls.length < maxBalloons && Math.random() < 0.025) { 
+            let spawnWord = targetWord;
+            let isTgt = true;
+            
+            if (Math.random() > 0.35) {
+                spawnWord = wordList[Math.floor(Math.random() * wordList.length)];
+                isTgt = (spawnWord === targetWord);
+            }
+            
+            balls.push(new Ball(spawnWord, isTgt));
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.update();
+            p.draw(ctx);
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        checkCollisions();
+
+        for (let i = balls.length - 1; i >= 0; i--) {
+            const ball = balls[i];
+            ball.update();
+            ball.draw(ctx);
+
+            if (ball.y - ball.radius > canvas.height) {
+                balls.splice(i, 1);
+            }
+        }
+    }
+
+    function handlePointerInteraction(e) {
+        if (!gameRunning || isPaused) return; 
+        if (e.type === 'touchstart') {
+            e.preventDefault(); 
+        }
+
+        let clientX, clientY;
+        if (e.touches && e.touches.length > 0) {
+            clientX = e.touches[0].clientX;
+            clientY = e.touches[0].clientY;
+        } else {
+            clientX = e.clientX;
+            clientY = e.clientY;
+        }
+
+        for (let i = balls.length - 1; i >= 0; i--) {
+            const ball = balls[i];
+            const dx = clientX - ball.x;
+            const dy = clientY - ball.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance <= ball.radius + 15) {
+                processCatch(ball, i);
+                break; 
+            }
+        }
+    }
+
+    canvas.addEventListener('mousedown', handlePointerInteraction);
+    canvas.addEventListener('touchstart', handlePointerInteraction, { passive: false });
+
+    pauseBtn.addEventListener('click', () => {
+        isPaused = !isPaused;
+        pauseBtn.innerText = isPaused ? "▶️ 繼續" : "⏸️ 暫停";
+        pauseBtn.style.background = isPaused ? "rgba(76, 175, 80, 0.6)" : "rgba(255, 159, 28, 0.4)";
+        pauseBtn.style.borderColor = isPaused ? "rgba(76, 175, 80, 0.9)" : "rgba(255, 159, 28, 0.8)";
+    });
+
+    toggleWordBtn.addEventListener('click', () => {
+        isWordHidden = !isWordHidden;
+        toggleWordBtn.innerText = isWordHidden ? "👁️‍🗨️" : "👁️";
+        updateWordDisplay();
+    });
+
+    balloonSlider.addEventListener('input', (e) => {
+        maxBalloons = parseInt(e.target.value);
+        balloonCountLabel.innerText = maxBalloons;
+    });
+
+    repeatAudioBtn.addEventListener('click', () => {
+        // 加入一點點小按鈕動畫特效
+        repeatAudioBtn.style.transform = 'scale(0.9)';
+        setTimeout(()=> repeatAudioBtn.style.transform = 'none', 150);
+        TTS.speak(targetWord);
+    });
+
+    startBtn.addEventListener('click', async () => {
+        startBtn.style.display = 'none';
+        loadingMsg.style.display = 'block';
+        
+        try {
+            AudioEngine.init();
+            TTS.init();
+            
+            cameraEnabled = await initCamera();
+            
+            uiLayer.style.opacity = '0';
+            setTimeout(() => {
+                uiLayer.style.display = 'none';
+                hud.style.display = 'block';
+                targetWordUi.style.display = 'flex';
+                controlsPanel.style.display = 'block'; 
+                
+                pickNewTargetWord();
+
+                gameRunning = true;
+                gameLoop();
+                
+            }, 600);
+
+        } catch (error) {
+            startBtn.style.display = 'block';
+            loadingMsg.style.display = 'none';
+        }
+    });
+
+</script>
+</body>
+</html>
